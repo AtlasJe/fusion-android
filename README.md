@@ -17,7 +17,7 @@ This release does **not** include an AI inference engine. Downloaded GGUF files 
 
 ## Install
 
-Download the latest `app-release.apk` from [GitHub Releases](https://github.com/AtlasJe/fusion-android/releases), open it on Android, and approve installation if Android asks. The app supports Android 10 (API 29) and later. If you previously installed a build signed with a different key, Android may require you to uninstall that build before installing this one.
+Download the latest `app-debug.apk` from [GitHub Releases](https://github.com/AtlasJe/fusion-android/releases), open it on Android, and approve installation if Android asks. The app supports Android 10 (API 29) and later. GitHub-hosted debug builds use runner-generated signing keys, so Android may require you to uninstall an older build before installing or updating.
 
 ## Build from source
 
@@ -31,7 +31,7 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## GitHub Actions
 
-Every push to `main` and every pull request builds a debug APK and runs a launch smoke test on an Android 16 tablet emulator. The debug APK is available as a downloadable Actions artifact. Pushing a `v*` tag also creates a signed APK and publishes it as a GitHub Release asset.
+Every push to `main` and every pull request builds a debug APK and runs a launch smoke test on an Android 16 tablet emulator. The debug APK is available as a downloadable Actions artifact. Pushing a `v*` tag publishes that same smoke-tested APK as a GitHub Release asset.
 
 ## Project details
 

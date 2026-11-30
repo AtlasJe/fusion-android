@@ -29,27 +29,6 @@ android {
         }
     }
 
-    signingConfigs {
-        release {
-            def keystorePath = System.getenv('FUSION_KEYSTORE_PATH')
-            if (keystorePath != null) {
-                storeFile file(keystorePath)
-                storePassword System.getenv('FUSION_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('FUSION_KEY_ALIAS')
-                keyPassword System.getenv('FUSION_KEY_PASSWORD')
-            }
-        }
-    }
-
-    buildTypes {
-        release {
-            minifyEnabled false
-            if (System.getenv('FUSION_KEYSTORE_PATH') != null) {
-                signingConfig signingConfigs.release
-            }
-        }
-    }
-
     lint {
         abortOnError false
     }
