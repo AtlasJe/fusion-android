@@ -23,11 +23,21 @@ if ! grep -q 'Status: ok' <<<"$START_OUTPUT"; then
   exit 1
 fi
 
+APP_PID_AFTER_START="$(adb shell pidof "$APP_ID" | tr -d '\r' || true)"
 sleep 5
 APP_PID="$(adb shell pidof "$APP_ID" | tr -d '\r' || true)"
 if [[ -z "$APP_PID" ]]; then
-  echo "Fusion exited after launch; crash log follows:" >&2
-  adb logcat -d -b crash -b main -v threadtime | tail -n 300 >&2 || true
+  echo "Fusion exited after launch (PID immediately after launch: ${APP_PID_AFTER_START:-none}); diagnostics follow:" >&2
+  echo "--- Android crash buffer ---" >&2
+  adb logcat -d -b crash -v threadtime >&2 || true
+  echo "--- App and process lifecycle logs ---" >&2
+  adb logcat -d -b main -b system -v threadtime \
+    | grep -E "$APP_ID|AndroidRuntime|ActivityTaskManager|ActivityManager|lmkd" \
+    | tail -n 200 >&2 || true
+  echo "--- Current activity state ---" >&2
+  adb shell dumpsys activity activities \
+    | grep -E 'mResumedActivity|topResumedActivity|dev\.fusion\.local' \
+    | tail -n 30 >&2 || true
   exit 1
 fi
 
