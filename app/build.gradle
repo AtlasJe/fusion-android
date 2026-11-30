@@ -1,0 +1,63 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'dev.fusion.local'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'dev.fusion.local'
+        minSdk 29
+        targetSdk 36
+        versionCode 2
+        versionName '0.1.1'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig false
+    }
+
+    packaging {
+        resources {
+            excludes += ['/META-INF/AL2.0', '/META-INF/LGPL2.1']
+        }
+    }
+
+    signingConfigs {
+        release {
+            def keystorePath = System.getenv('FUSION_KEYSTORE_PATH')
+            if (keystorePath != null) {
+                storeFile file(keystorePath)
+                storePassword System.getenv('FUSION_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('FUSION_KEY_ALIAS')
+                keyPassword System.getenv('FUSION_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('FUSION_KEYSTORE_PATH') != null) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.core:core-ktx:1.15.0'
+    implementation 'com.google.android.material:material:1.13.0'
+}

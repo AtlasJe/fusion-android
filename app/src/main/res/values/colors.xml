@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fusion_primary">#4655D8</color>
+    <color name="fusion_on_primary">#FFFFFF</color>
+    <color name="fusion_secondary">#4A627A</color>
+    <color name="fusion_tertiary">#006B5C</color>
+    <color name="fusion_light_surface">#F7F7FC</color>
+    <color name="fusion_dark_surface">#12131A</color>
+    <color name="fusion_light_outline">#777987</color>
+    <color name="fusion_dark_outline">#9092A0</color>
+    <color name="fusion_white">#FFFFFF</color>
+</resources>

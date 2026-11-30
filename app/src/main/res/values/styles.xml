@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Fusion" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/fusion_primary</item>
+        <item name="colorOnPrimary">@color/fusion_on_primary</item>
+        <item name="colorSecondary">@color/fusion_secondary</item>
+        <item name="colorTertiary">@color/fusion_tertiary</item>
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:navigationBarColor">?attr/colorSurface</item>
+        <item name="android:windowLightStatusBar">?attr/isLightTheme</item>
+        <item name="android:windowLightNavigationBar">?attr/isLightTheme</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
+    </style>
+</resources>
