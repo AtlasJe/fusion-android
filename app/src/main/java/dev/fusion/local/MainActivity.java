@@ -288,7 +288,7 @@ public class MainActivity extends AppCompatActivity {
         editor.setTextSize(16);
         editor.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NONE);
         editor.setText(taskDraft);
-        inputLayout.addView(editor, new ViewGroup.LayoutParams(
+        inputLayout.addView(editor, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         taskBody.addView(inputLayout, matchWrap());
         taskEditor = editor;
