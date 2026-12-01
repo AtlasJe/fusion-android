@@ -40,7 +40,7 @@ object LiteRtVisionRuntime {
         val stagedImage = stageImage(context, imageUri, imageName)
         var engine: Engine? = null
         var initialized = false
-        try {
+        return try {
             val cacheDir = File(context.cacheDir, "litertlm").apply {
                 if (!exists() && !mkdirs()) throw IOException("Could not create the LiteRT-LM cache directory.")
             }
