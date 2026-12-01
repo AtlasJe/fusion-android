@@ -394,7 +394,7 @@ public class MainActivity extends AppCompatActivity {
         if (chatMessages.isEmpty()) {
             TextView empty = addText(resultContainer,
                     "Your messages and local model replies will appear here. Add a .gguf model for Text/Code or a .litertlm bundle for Vision in Agents.",
-                    14, false, color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGray), 0, 0);
+                    14, false, color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY), 0, 0);
             empty.setPadding(dp(2), dp(5), dp(2), dp(8));
         } else {
             for (ChatMessage message : chatMessages) addChatBubble(resultContainer, message);
@@ -615,7 +615,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout body = column();
         body.setPadding(dp(14), dp(10), dp(14), dp(10));
         addText(body, message.fromUser ? "You" : message.speaker, 12, true,
-                color(com.google.android.material.R.attr.colorPrimary, 0xFF4655D8), 0, 4);
+                color(com.google.android.material.R.attr.colorOnPrimaryContainer, 0xFF4655D8), 0, 4);
         TextView content = addText(body, message.text, 15, false,
                 color(com.google.android.material.R.attr.colorOnSurface, Color.BLACK), 0, 0);
         content.setMaxWidth(dp(expandedLayout ? 620 : 340));
