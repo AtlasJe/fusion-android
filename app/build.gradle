@@ -51,7 +51,7 @@ dependencies {
     implementation 'com.google.android.material:material:1.13.0'
     fullCompileOnly 'dev.ffmpegkit-maintained:llama-android:0.1.1'
     fullRuntimeOnly 'dev.ffmpegkit-maintained:llama-android:0.1.1'
-    fullCompileOnly 'com.google.ai.edge:litertlm-android:0.19.1'
-    fullRuntimeOnly 'com.google.ai.edge:litertlm-android:0.19.1'
+    fullCompileOnly 'com.google.ai.edge.litertlm:litertlm-android:0.19.1'
+    fullRuntimeOnly 'com.google.ai.edge.litertlm:litertlm-android:0.19.1'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
 }
