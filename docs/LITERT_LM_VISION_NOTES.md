@@ -1,0 +1,23 @@
+# LiteRT-LM Vision path: source notes
+
+## Official Android API and dependency
+
+Google's [LiteRT-LM Android guide](https://developers.google.com/edge/litert-lm/android) documents the Kotlin Android API, `.litertlm` model paths, `Engine`/`Conversation` lifecycle, synchronous `sendMessage(contents): Message`, and multimodal `Content.ImageFile(path)`. It shows configuring a vision backend, and model initialization should run off the UI thread. The whole-response synchronous API is enough for the first Vision path; token streaming is out of scope.
+
+The official [LiteRT-LM repository](https://github.com/google-ai-edge/LiteRT-LM) has a `v0.20.0` release tag. Its [Android Maven metadata](https://dl.google.com/dl/android/maven2/com/google/ai/edge/litertlm/litertlm-android/maven-metadata.xml) lists 0.19.1 as the latest numbered version at the time checked, while the direct [0.20.0 POM](https://dl.google.com/dl/android/maven2/com/google/ai/edge/litertlm/litertlm-android/0.20.0/litertlm-android-0.20.0.pom) is also available. Fusion pins 0.19.1: it is explicitly listed by Maven metadata and matches the model's reported working 0.19.x range. Dependency resolution and packaging still require CI verification.
+
+The exact [LiteRT-LM 0.19.1 `Message.kt` source](https://raw.githubusercontent.com/google-ai-edge/LiteRT-LM/v0.19.1/kotlin/java/com/google/ai/edge/litertlm/Message.kt) confirms `Content.ImageFile(absolutePath)`, `Contents.of(...)`, and `Message.toString()` returning the textual contents. The [0.19.1 `Conversation.kt`](https://raw.githubusercontent.com/google-ai-edge/LiteRT-LM/v0.19.1/kotlin/java/com/google/ai/edge/litertlm/Conversation.kt) confirms `sendMessage(Contents)` and conversation cleanup; the [0.19.1 `Engine.kt`](https://raw.githubusercontent.com/google-ai-edge/LiteRT-LM/v0.19.1/kotlin/java/com/google/ai/edge/litertlm/Engine.kt) confirms `EngineConfig`, `initialize()`, and the `Engine` lifecycle.
+
+## Selected model, exact bundle and limitations
+
+The [LiteRT Community SmolVLM2-500M model page](https://huggingface.co/litert-community/SmolVLM2-500M) publishes a single `.litertlm` image-and-text bundle. Its current immutable revision is `307bf6d1018edd2c2d0903b92628151bdb5cc2b7`; `SmolVLM2-500M.litertlm` is exactly 363,085,824 bytes (about 346.2 MiB; the model card rounds this to 363 MB), with LFS SHA-256 `7b432bbc0a5c54ba15ecb2f039a7711c1cfb1fe38badec01397a076b5043f74e`. Pin the download to this revision rather than a mutable `main` URL. The card reports this file working with LiteRT-LM v0.19.0 on Android 16/Galaxy S26; LiteRT-LM 0.16.0 failed to create a conversation, while its tested 0.17.0–0.19.2 range worked on the CPU paths described. It is a small 500M model and is best treated as single-image visual Q&A, not high-accuracy OCR or a large general assistant.
+
+The current bundle's prefill/decode graph was rewritten for the GPU and its weights are externalized. The card reports an external-weights GPU crash in some earlier Android runtime builds (v0.18.0/v0.18.1, on a Pixel 8a with a different model) and recommends one image per conversation; a fresh conversation per request avoids known multi-image/continuation caveats. For a conservative initial implementation, configure both text and vision backends as CPU, use one image per fresh conversation, and keep the generated answer short. GPU use can be considered only after specific device testing.
+
+The model card reports about 0.90 GB process peak for CPU inference and additional device-dependent memory. Those numbers were measured on a Galaxy S26, not Atlas's Galaxy Tab S10 FE; actual memory and speed on the user's tablet remain unverified.
+
+A community [Android chat sample](https://github.com/john-rocky/litertlm-chat-android) reports SmolVLM2 image chat on a Pixel 8a and says its import workflow copies bundles into cache, budgeting roughly twice the bundle size in free storage. Fusion's downloader stores the `.litertlm` directly in app-specific model storage to avoid an extra model copy. It will copy only the selected `content://` image into a temporary cache file, retaining an image extension for `Content.ImageFile`; allow additional runtime/cache space beyond the 363,085,824-byte model bundle.
+
+## Fusion format boundary
+
+GGUF remains the separate llama.cpp format used by Text and Code. Vision must select only `.litertlm` bundles and pass a staged local image path to LiteRT-LM; never send `.litertlm` files to the GGUF runtime or claim image understanding is verified until Android build and on-device inference have been tested. Full model bundles are downloaded by the user, not bundled in the APK.
