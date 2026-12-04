@@ -145,6 +145,19 @@ for node in root.iter("node"):
     | tail -n 120 >&2 || true
 }
 
+tap_agents_target() {
+  local x="$1" y="$2" kind="$3" bounds="$4" ui="$5"
+  local status=0
+  if adb_timeout 30 shell input tap "$x" "$y"; then
+    return 0
+  else
+    status=$?
+  fi
+  echo "Agents $kind tap failed or timed out at ($x,$y), bounds $bounds (exit $status)." >&2
+  print_state "$ui"
+  exit 1
+}
+
 if [[ -z "$APP_PID" ]]; then
   echo "Fusion process died or never appeared after launch (PID immediately after launch: ${APP_PID_AFTER_START:-none})." >&2
   print_state ""
@@ -228,7 +241,7 @@ AGENTS_TARGET="$(head -n 1 <<<"$AGENTS_TARGETS")"
 AGENTS_FALLBACK="$(grep ' parent ' <<<"$AGENTS_TARGETS" | head -n 1 || true)"
 read -r AGENTS_X AGENTS_Y AGENTS_TARGET_KIND AGENTS_BOUNDS <<<"$AGENTS_TARGET"
 echo "Tapping Agents $AGENTS_TARGET_KIND target at ($AGENTS_X,$AGENTS_Y), bounds $AGENTS_BOUNDS."
-adb_timeout 10 shell input tap "$AGENTS_X" "$AGENTS_Y"
+tap_agents_target "$AGENTS_X" "$AGENTS_Y" "$AGENTS_TARGET_KIND" "$AGENTS_BOUNDS" "$HOME_UI"
 
 # Poll for navigation and all expected content, rather than assuming a fixed delay.
 AGENTS_UI=""
@@ -272,7 +285,7 @@ if [[ "$SCREEN_REACHED" != true && -n "$AGENTS_FALLBACK" ]]; then
   echo "Text tap did not navigate; retrying once at the clickable Agents parent ($FALLBACK_X,$FALLBACK_Y), bounds $FALLBACK_BOUNDS."
   AGENTS_UI=""
   PROCESS_FAILURE=""
-  adb_timeout 10 shell input tap "$FALLBACK_X" "$FALLBACK_Y"
+  tap_agents_target "$FALLBACK_X" "$FALLBACK_Y" "fallback parent" "$FALLBACK_BOUNDS" "$AGENTS_UI"
   poll_agents || true
   if [[ -n "$PROCESS_FAILURE" ]]; then
     echo "$PROCESS_FAILURE Fallback tap coordinates were ($FALLBACK_X,$FALLBACK_Y)." >&2
