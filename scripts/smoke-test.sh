@@ -130,7 +130,9 @@ for node in root.iter("node"):
         value = node.attrib.get(key, "").strip()
         if value and value not in seen:
             seen.add(value)
-            print(f"{key}={value!r} bounds={node.attrib.get('bounds', '')} clickable={node.attrib.get('clickable', '')}")
+            bounds = node.attrib.get("bounds", "")
+            clickable = node.attrib.get("clickable", "")
+            print(f"{key}={value!r} bounds={bounds} clickable={clickable}")
             if len(seen) >= 60:
                 print("(label list capped at 60 unique entries)")
                 raise SystemExit

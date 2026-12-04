@@ -164,6 +164,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void buildShell() {
         appRoot = new LinearLayout(this);
+        // The UI is generated dynamically and session data is in memory; stale child-view state is unsafe to restore.
+        appRoot.setSaveFromParentEnabled(false);
         appRoot.setOrientation(LinearLayout.VERTICAL);
         appRoot.setBackgroundColor(color(com.google.android.material.R.attr.colorSurface, Color.WHITE));
         appRoot.setClipToPadding(false);
