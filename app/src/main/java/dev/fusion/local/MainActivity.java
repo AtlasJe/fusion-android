@@ -19,6 +19,8 @@ import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -100,6 +102,7 @@ public class MainActivity extends AppCompatActivity {
     private MaterialButton runButton;
     private String taskDraft = "";
     private String routeMode = "auto";
+    private String modelSearchQuery = "";
     private Uri selectedImage;
     private String selectedImageName = "";
     private int currentPage = PAGE_HOME;
@@ -135,6 +138,28 @@ public class MainActivity extends AppCompatActivity {
         buildShell();
         registerDownloadReceiver();
         renderPage();
+    }
+
+    @Override public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.main_actions, menu);
+        return true;
+    }
+
+    @Override public boolean onOptionsItemSelected(MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.action_chat_options) {
+            showChatOptionsDialog();
+            return true;
+        }
+        if (id == R.id.action_privacy) {
+            showPrivacyDialog();
+            return true;
+        }
+        if (id == R.id.action_settings) {
+            showSettingsDialog();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     private void buildShell() {
@@ -249,30 +274,68 @@ public class MainActivity extends AppCompatActivity {
     private void buildHome(LinearLayout page) {
         addText(page, "Chat with Fusion", 30, true,
                 color(com.google.android.material.R.attr.colorOnSurface, Color.BLACK), 0, 4);
-        addText(page, "Ask a question or follow up. Text and code replies are generated on this device.",
-                16, false, color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY), 0, 18);
+        addText(page, "Private, on-device tasks with local Text, Code, and Vision specialists.",
+                16, false, color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY), 0, 16);
 
-        MaterialCardView aiNotice = card(color(com.google.android.material.R.attr.colorSecondaryContainer, 0xFFE8E9F7));
-        LinearLayout noticeBody = column();
-        noticeBody.setPadding(dp(16), dp(14), dp(16), dp(14));
-        addText(noticeBody, "ON-DEVICE AI", 13, true,
-                color(com.google.android.material.R.attr.colorOnSecondaryContainer, 0xFF262747), 0, 5);
-        addText(noticeBody, "Text and Code use local GGUF models. Vision uses a separate LiteRT-LM .litertlm bundle and reads an attached image on-device.",
-                14, false, color(com.google.android.material.R.attr.colorOnSecondaryContainer, 0xFF262747), 0, 0);
-        aiNotice.addView(noticeBody);
-        page.addView(aiNotice, matchWrap());
-        addSpace(page, 18);
-
-        addText(page, "How Fusion works", 19, true,
-                color(com.google.android.material.R.attr.colorOnSurface, Color.BLACK), 0, 9);
-        page.addView(buildFlowStrip(), matchWrap());
+        resultContainer = column();
+        if (chatMessages.isEmpty()) {
+            MaterialCardView emptyCard = card(color(com.google.android.material.R.attr.colorSurfaceContainerLow,
+                    color(com.google.android.material.R.attr.colorSurface, Color.WHITE)));
+            LinearLayout emptyBody = column();
+            emptyBody.setPadding(dp(18), dp(18), dp(18), dp(18));
+            addText(emptyBody, "Start with a task", 20, true,
+                    color(com.google.android.material.R.attr.colorOnSurface, Color.BLACK), 0, 6);
+            addText(emptyBody, "Fusion keeps chat in memory for this session; it does not save your prompts or replies.",
+                    14, false, color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY), 0, 10);
+            addText(emptyBody, "Text and Code use .gguf · Vision uses a separate .litertlm bundle",
+                    13, true, color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY), 0, 12);
+            addText(emptyBody, "Try a starter", 15, true,
+                    color(com.google.android.material.R.attr.colorOnSurface, Color.BLACK), 0, 7);
+            HorizontalScrollView startersScroll = new HorizontalScrollView(this);
+            startersScroll.setHorizontalScrollBarEnabled(false);
+            ChipGroup starters = new ChipGroup(this);
+            starters.setChipSpacingHorizontal(dp(8));
+            String[] starterPrompts = {"Explain a concept", "Review code", "Ask about an image"};
+            for (String prompt : starterPrompts) {
+                Chip chip = new Chip(this);
+                chip.setText(prompt);
+                chip.setCheckable(false);
+                chip.setOnClickListener(v -> {
+                    if (taskEditor == null) return;
+                    String value;
+                    if ("Explain a concept".equals(prompt)) {
+                        value = "Explain this concept in simple terms: ";
+                    } else if ("Review code".equals(prompt)) {
+                        value = "Review this code for bugs and suggest improvements:\n";
+                    } else {
+                        value = "Describe this image.";
+                        showSnackbar("Attach an image to use Vision.");
+                    }
+                    taskEditor.setText(value);
+                    taskEditor.setSelection(taskEditor.length());
+                    taskEditor.requestFocus();
+                });
+                starters.addView(chip, new ChipGroup.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
+            }
+            startersScroll.addView(starters, new HorizontalScrollView.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            emptyBody.addView(startersScroll, matchWrap());
+            emptyCard.addView(emptyBody);
+            resultContainer.addView(emptyCard, matchWrap());
+        } else {
+            addText(page, "Conversation", 19, true,
+                    color(com.google.android.material.R.attr.colorOnSurface, Color.BLACK), 0, 8);
+            for (ChatMessage message : chatMessages) addChatBubble(resultContainer, message);
+        }
+        page.addView(resultContainer, matchWrap());
         addSpace(page, 18);
 
         MaterialCardView taskCard = card(color(com.google.android.material.R.attr.colorSurfaceContainerLow,
                 color(com.google.android.material.R.attr.colorSurface, Color.WHITE)));
         LinearLayout taskBody = column();
         taskBody.setPadding(dp(18), dp(18), dp(18), dp(18));
-        addText(taskBody, "Your message", 20, true,
+        addText(taskBody, "Message", 20, true,
                 color(com.google.android.material.R.attr.colorOnSurface, Color.BLACK), 0, 12);
 
         TextInputLayout inputLayout = new TextInputLayout(this);
@@ -325,7 +388,7 @@ public class MainActivity extends AppCompatActivity {
                 if (checked) routeMode = String.valueOf(button.getTag());
             });
             chipGroup.addView(chip, new ChipGroup.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)));
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
             if (routeMode.equals(choice[0])) chip.setChecked(true);
         }
         chipScroll.addView(chipGroup, new HorizontalScrollView.LayoutParams(
@@ -373,33 +436,11 @@ public class MainActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
         taskCard.addView(taskBody);
         page.addView(taskCard, matchWrap());
-
-        addSpace(page, 18);
-        addText(page, "Current turn", 19, true,
-                color(com.google.android.material.R.attr.colorOnSurface, Color.BLACK), 0, 8);
-        MaterialCardView statusCard = card(color(com.google.android.material.R.attr.colorSurfaceContainerLow,
-                color(com.google.android.material.R.attr.colorSurface, Color.WHITE)));
-        LinearLayout statusBody = column();
-        statusBody.setPadding(dp(15), dp(13), dp(15), dp(13));
-        flowStatus = addText(statusBody,
-                busy ? "The coordinator is waiting for the active specialist…" : "No tasks running.",
-                14, false, color(com.google.android.material.R.attr.colorOnSurface, Color.BLACK), 0, 0);
-        statusCard.addView(statusBody);
-        page.addView(statusCard, matchWrap());
-
-        addSpace(page, 18);
-        addText(page, "Conversation", 19, true,
-                color(com.google.android.material.R.attr.colorOnSurface, Color.BLACK), 0, 8);
-        resultContainer = column();
-        if (chatMessages.isEmpty()) {
-            TextView empty = addText(resultContainer,
-                    "Your messages and local model replies will appear here. Add a .gguf model for Text/Code or a .litertlm bundle for Vision in Agents.",
-                    14, false, color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY), 0, 0);
-            empty.setPadding(dp(2), dp(5), dp(2), dp(8));
-        } else {
-            for (ChatMessage message : chatMessages) addChatBubble(resultContainer, message);
-        }
-        page.addView(resultContainer, matchWrap());
+        addSpace(page, 11);
+        flowStatus = addText(page,
+                busy ? "The coordinator is waiting for the active specialist…"
+                        : "Ready · local generation starts when you send a task.",
+                13, false, color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY), 2, 0);
         if (busy) updateCurrentPageStatus("The active specialist is working; the others are waiting.");
     }
 
@@ -451,6 +492,88 @@ public class MainActivity extends AppCompatActivity {
         View line = new View(this);
         line.setBackgroundColor(color(com.google.android.material.R.attr.colorOutline, 0xFF777987));
         return line;
+    }
+
+    private void showChatOptionsDialog() {
+        String[] options = {"Automatic routing", "Text · GGUF", "Code · GGUF", "Vision · LiteRT-LM", "Sequential handoff"};
+        int checked = 0;
+        String[] keys = {"auto", "text", "code", "vision", "sequence"};
+        for (int i = 0; i < keys.length; i++) if (keys[i].equals(routeMode)) checked = i;
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Chat options")
+                .setSingleChoiceItems(options, checked, (d, which) -> {
+                    routeMode = keys[which];
+                    d.dismiss();
+                    if (currentPage == PAGE_HOME) renderPage();
+                    showSnackbar("Routing: " + options[which]);
+                })
+                .setNegativeButton("Close", null)
+                .create();
+        dialog.setOnShowListener(ignored -> {
+            if (busy) dialog.setMessage("A local turn is running. Routing changes apply to the next message.");
+        });
+        dialog.show();
+    }
+
+    private void showPrivacyDialog() {
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Privacy & session memory")
+                .setMessage("Prompts, attached-image references, local model replies, and recent workflow details stay in memory while Fusion is open. They are not persisted by this app and are cleared when the process ends. Fusion does not send chat content or images to a remote AI service. Model downloads are separate user-requested HTTPS downloads saved in app storage.\n\nClear conversation removes the chat, draft, selected image reference, results, and recent activity from this session.")
+                .setNegativeButton("Close", null)
+                .setPositiveButton("Clear conversation", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (busy) {
+                showSnackbar("Wait for the current local turn to finish before clearing.");
+                return;
+            }
+            chatMessages.clear();
+            taskDraft = "";
+            selectedImage = null;
+            selectedImageName = "";
+            currentResults.clear();
+            sessionHistory.clear();
+            dialog.dismiss();
+            renderPage();
+            showSnackbar("Conversation cleared from this session.");
+        }));
+        dialog.show();
+    }
+
+    private void showSettingsDialog() {
+        String[] sections = {"Models & runtimes", "Privacy & session memory", "Appearance", "About Fusion"};
+        new AlertDialog.Builder(this)
+                .setTitle("Settings")
+                .setItems(sections, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (which == 0) {
+                        selectPage(PAGE_AGENTS);
+                    } else if (which == 1) {
+                        showPrivacyDialog();
+                    } else if (which == 2) {
+                        showAppearanceDialog();
+                    } else if (which == 3) {
+                        showAboutDialog();
+                    }
+                })
+                .setNegativeButton("Done", null)
+                .show();
+    }
+
+    private void showAppearanceDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Appearance")
+                .setMessage("Fusion follows the Android system DayNight theme and uses Dynamic Color when available, with an indigo fallback. Navigation switches between a bottom bar and a rail based on screen width. Change the device theme in Android Settings.")
+                .setPositiveButton("Done", null)
+                .show();
+    }
+
+    private void showAboutDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("About Fusion")
+                .setMessage("Fusion is an open-source Android app for local AI and specialist workflows. Text and Code use GGUF models with llama.cpp. Vision uses a separate .litertlm bundle with LiteRT-LM. These model formats are not interchangeable.")
+                .setPositiveButton("Done", null)
+                .show();
     }
 
     private void startFlow() {
@@ -656,7 +779,7 @@ public class MainActivity extends AppCompatActivity {
     private void buildAgents(LinearLayout page) {
         addText(page, "Specialists", 30, true,
                 color(com.google.android.material.R.attr.colorOnSurface, Color.BLACK), 0, 4);
-        addText(page, "Choose a model format for each role. Download or remove model files at any time.",
+        addText(page, "Manage model files for each role. Fusion automatically uses the newest ready compatible model; Text and Code can share a GGUF.",
                 16, false, color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY), 0, 16);
 
         MaterialCardView capabilityNotice = card(color(
@@ -677,20 +800,95 @@ public class MainActivity extends AppCompatActivity {
                 new RoleSpec("text", "Text", "Uses a local GGUF model to answer questions and write text.", R.drawable.ic_text)
         );
         List<ModelRegistry.ModelItem> registeredModels = ModelRegistry.getAll(this);
-        for (RoleSpec spec : roles) {
-            addRoleCard(page, spec, registeredModels);
-            addSpace(page, 12);
+        long usedBytes = 0L;
+        for (ModelRegistry.ModelItem model : registeredModels) {
+            File file = model.filePath == null ? null : new File(model.filePath);
+            if (file != null && file.isFile()) usedBytes += file.length();
         }
-        MaterialButton privacy = new MaterialButton(this);
-        privacy.setText("Task data stays on your device");
-        privacy.setEnabled(false);
-        privacy.setIconResource(R.drawable.ic_download);
-        page.addView(privacy, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(46)));
+        long availableBytes = ModelRegistry.modelsDirectory(this).getUsableSpace();
+        addText(page, "Model storage · " + humanBytes(usedBytes) + " used · "
+                        + humanBytes(availableBytes) + " available on this volume",
+                13, true, color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY), 0, 3);
+        addText(page, "Managed files stay in Fusion app-specific storage.", 12, false,
+                color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY), 0, 12);
+
+        TextInputLayout searchLayout = new TextInputLayout(this);
+        searchLayout.setHint("Search specialists or installed models");
+        searchLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        TextInputEditText searchInput = new TextInputEditText(searchLayout.getContext());
+        searchInput.setSingleLine(true);
+        searchInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        searchInput.setText(modelSearchQuery);
+        searchLayout.addView(searchInput, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        page.addView(searchLayout, matchWrap());
+        addSpace(page, 14);
+
+        LinearLayout catalog = column();
+        page.addView(catalog, matchWrap());
+        renderModelCatalog(catalog, roles, registeredModels, modelSearchQuery, searchInput);
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                modelSearchQuery = s == null ? "" : s.toString();
+                renderModelCatalog(catalog, roles, registeredModels, modelSearchQuery, searchInput);
+            }
+            @Override public void afterTextChanged(Editable s) { }
+        });
+        addText(page, "Model execution stays on-device. Downloads are started by you over HTTPS.",
+                13, false, color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY), 0, 0);
+    }
+
+    private void renderModelCatalog(LinearLayout catalog, List<RoleSpec> roles,
+                                    List<ModelRegistry.ModelItem> registeredModels,
+                                    String rawQuery, TextInputEditText searchInput) {
+        catalog.removeAllViews();
+        modelStatusViews.clear();
+        visibleModels.clear();
+        String query = rawQuery == null ? "" : rawQuery.trim().toLowerCase(Locale.ROOT);
+        int shown = 0;
+        for (RoleSpec spec : roles) {
+            String format = "vision".equals(spec.key) ? ".litertlm LiteRT-LM" : ".gguf llama.cpp";
+            boolean roleMatches = query.isEmpty() || containsText(spec.title, query)
+                    || containsText(spec.key, query) || containsText(spec.description, query)
+                    || containsText(format, query);
+            List<ModelRegistry.ModelItem> matchingModels = new ArrayList<>();
+            for (ModelRegistry.ModelItem model : modelsFor(spec.key, registeredModels)) {
+                if (roleMatches || containsText(model.name, query) || containsText(model.fileName, query)
+                        || containsText(model.format, query)) matchingModels.add(model);
+            }
+            if (query.isEmpty() || roleMatches || !matchingModels.isEmpty()) {
+                addRoleCard(catalog, spec, matchingModels);
+                addSpace(catalog, 12);
+                shown++;
+            }
+        }
+        if (shown == 0) {
+            MaterialCardView emptyCard = card(color(com.google.android.material.R.attr.colorSurfaceContainerLow,
+                    color(com.google.android.material.R.attr.colorSurface, Color.WHITE)));
+            LinearLayout body = column();
+            body.setPadding(dp(16), dp(14), dp(16), dp(14));
+            addText(body, "No matching specialists or models", 16, true,
+                    color(com.google.android.material.R.attr.colorOnSurface, Color.BLACK), 0, 5);
+            addText(body, "Search by role, model name, file name, or format.", 14, false,
+                    color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY), 0, 8);
+            MaterialButton clear = new MaterialButton(this);
+            clear.setText("Clear search");
+            clear.setOnClickListener(v -> searchInput.setText(""));
+            body.addView(clear, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
+            emptyCard.addView(body);
+            catalog.addView(emptyCard, matchWrap());
+        }
+    }
+
+    private boolean containsText(String value, String query) {
+        return value != null && query != null
+                && value.toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT));
     }
 
     private void addRoleCard(LinearLayout page, RoleSpec spec,
-                             List<ModelRegistry.ModelItem> registeredModels) {
+                             List<ModelRegistry.ModelItem> models) {
         MaterialCardView card = card(color(com.google.android.material.R.attr.colorSurfaceContainerLow,
                 color(com.google.android.material.R.attr.colorSurface, Color.WHITE)));
         LinearLayout body = column();
@@ -708,7 +906,6 @@ public class MainActivity extends AppCompatActivity {
                         ? ".litertlm · LiteRT-LM" : ".gguf · llama.cpp"),
                 12, true, color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY), 0, 8);
 
-        List<ModelRegistry.ModelItem> models = modelsFor(spec.key, registeredModels);
         if (models.isEmpty()) {
             addText(body, "No " + ("vision".equals(spec.key) ? ".litertlm bundles" : ".gguf models") + " registered", 13, true,
                     color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY), 0, 7);
@@ -721,6 +918,19 @@ public class MainActivity extends AppCompatActivity {
                     Color.WHITE), dp(12)));
             TextView modelName = addText(modelRow, model.name, 14, true,
                     color(com.google.android.material.R.attr.colorOnSurface, Color.BLACK), 0, 3);
+            String formatLabel = "." + model.format + ("gguf".equals(model.format)
+                    ? " · llama.cpp" : " · LiteRT-LM");
+            addText(modelRow, "Format: " + formatLabel + " · Capacity: "
+                            + ("vision".equals(spec.key) ? "image + text" : "text"),
+                    12, true, color(com.google.android.material.R.attr.colorOnSurfaceVariant,
+                            Color.DKGRAY), 0, 2);
+            File localFile = model.filePath == null ? null : new File(model.filePath);
+            String sizeLabel = localFile != null && localFile.exists()
+                    ? "File size: " + humanBytes(localFile.length())
+                    : (model.expectedBytes > 0 ? "Expected file size: " + humanBytes(model.expectedBytes)
+                    : "File size: shown after download");
+            addText(modelRow, sizeLabel, 12, false,
+                    color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY), 0, 2);
             TextView status = addText(modelRow, statusFor(model), 12, false,
                     color(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY), 0, 0);
             modelStatusViews.put(model.id, status);
@@ -729,7 +939,7 @@ public class MainActivity extends AppCompatActivity {
             remove.setText("Cancel and remove");
             remove.setOnClickListener(v -> removeModel(model));
             modelRow.addView(remove, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)));
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
             LinearLayout.LayoutParams rowParams = matchWrap();
             rowParams.bottomMargin = dp(7);
             body.addView(modelRow, rowParams);
