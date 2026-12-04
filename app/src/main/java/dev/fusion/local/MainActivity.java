@@ -265,11 +265,14 @@ public class MainActivity extends AppCompatActivity {
             buildHistory(page);
         }
 
-        if (navigationRail != null && navigationRail.getSelectedItemId() != currentPage) {
-            navigationRail.setSelectedItemId(currentPage);
+        // setSelectedItemId dispatches the selection listener and can recursively render the page.
+        if (navigationRail != null) {
+            MenuItem selected = navigationRail.getMenu().findItem(currentPage);
+            if (selected != null && !selected.isChecked()) selected.setChecked(true);
         }
-        if (bottomNavigation != null && bottomNavigation.getSelectedItemId() != currentPage) {
-            bottomNavigation.setSelectedItemId(currentPage);
+        if (bottomNavigation != null) {
+            MenuItem selected = bottomNavigation.getMenu().findItem(currentPage);
+            if (selected != null && !selected.isChecked()) selected.setChecked(true);
         }
     }
 
