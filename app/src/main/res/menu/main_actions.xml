@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_chat_options"
+        android:title="Chat options"
+        android:icon="@drawable/ic_text"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_privacy"
+        android:title="Privacy &amp; session memory"
+        android:icon="@drawable/ic_history"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_settings"
+        android:title="Settings"
+        android:icon="@drawable/ic_agents"
+        app:showAsAction="never" />
+</menu>

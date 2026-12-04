@@ -32,8 +32,8 @@ jobs:
       - name: Install Android 16 build tools
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools'
 
-      - name: Build debug APK
-        run: ./gradlew --no-daemon assembleDebug
+      - name: Build full and smoke APK variants
+        run: ./gradlew --no-daemon assembleFullDebug assembleSmokeDebug
 
       - name: Enable KVM for emulator
         run: |
@@ -50,13 +50,13 @@ jobs:
           profile: medium_tablet
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: bash scripts/smoke-test.sh
+          script: bash scripts/smoke-test.sh app/build/outputs/apk/smoke/debug/app-smoke-debug.apk
 
-      - name: Upload debug APK
+      - name: Upload full inference APK
         uses: actions/upload-artifact@v4
         with:
-          name: Fusion-debug-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Fusion-full-debug-APK
+          path: app/build/outputs/apk/full/debug/app-full-debug.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -67,14 +67,14 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download smoke-tested APK
+      - name: Download full inference APK
         uses: actions/download-artifact@v4
         with:
-          name: Fusion-debug-APK
+          name: Fusion-full-debug-APK
           path: release
 
       - name: Publish APK on GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: release/app-debug.apk
+          files: release/app-full-debug.apk
